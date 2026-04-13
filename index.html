@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>Calculadora Patrón</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #ffffff;
+    background-image: radial-gradient(circle, #d8d8d8 1px, transparent 1px);
+    background-size: 14px 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    height: 100vh; height: 100dvh;
+    overflow: hidden;
+    color: #111;
+    -webkit-user-select: none; user-select: none;
+  }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+  .app {
+    height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom) 12px;
+    gap: 6px;
+  }
+  .top { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; flex-shrink: 0; }
+  .inputs-row { display: flex; gap: 8px; }
+  .field { flex: 1; }
+  .field label {
+    display: block; font-size: 10px; color: #666;
+    margin-bottom: 2px; text-align: center;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .field input {
+    width: 100%;
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 6px; text-align: center;
+    padding: 6px 4px;
+    border: 1.5px solid #ccc; border-radius: 8px;
+    background: #ffffff; color: #111;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field input:focus { outline: none; border-color: #111; }
+  .buttons-row { display: flex; gap: 6px; }
+  .btn {
+    flex: 1; height: 38px;
+    border: 1.5px solid #ccc;
+    background: #ffffff; color: #111;
+    border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+    -webkit-appearance: none; appearance: none;
+    cursor: pointer; padding: 0;
+  }
+  .btn:active { background: #e8e8e8; transform: scale(0.96); }
+  .btn.primary { background: #111; color: #fff; border-color: #111; }
+  .btn.primary:active { background: #444; }
+
+  .pickrow {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    flex-shrink: 0;
+  }
+  .initials {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 4px;
+  }
+  .init-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1.5px solid #ccc;
+    border-radius: 8px;
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-weight: 700;
+    font-size: 18px;
+    color: #c0c0c0;
+    min-height: 38px;
+  }
+  .init-cell.filled {
+    background: #d93636;
+    border-color: #a02020;
+    color: #ffffff;
+  }
+  .pickbar {
+    flex: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff7f2; border: 1.5px solid #f0c8b0;
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 12px; color: #6b3416;
+  }
+  .pickbar .digits {
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 6px; color: #c75a25;
+  }
+  .pickbar .label { font-weight: 600; }
+  .pickbar .clear-pick {
+    font-size: 11px; background: transparent;
+    border: 1px solid #d9926a; color: #c75a25;
+    border-radius: 6px; padding: 3px 8px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .init-clear {
+    font-size: 11px; background: transparent;
+    border: 1px solid #d93636; color: #d93636;
+    border-radius: 6px; padding: 3px 8px;
+    margin-left: 4px;
+    -webkit-appearance: none; appearance: none;
+    align-self: center;
+  }
+
+  .grid {
+    flex: 1;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 28px; min-height: 0;
+    padding: 0 4px 6px;
+  }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .row {
+    flex: 1;
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px; margin-bottom: 6px; min-height: 0;
+  }
+  .row.block-end {
+    margin-bottom: 10px; padding-bottom: 8px;
+    border-bottom: 3px solid #111;
+  }
+  .cell {
+    display: flex; align-items: center; justify-content: center;
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-weight: 700; font-size: clamp(15px, 5.5vw, 26px);
+    color: #111; background: #ffffff;
+    border: 1.5px solid #c8c8c8; border-radius: 8px;
+    min-height: 0;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04);
+    transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
+    cursor: pointer;
+  }
+  .cell:active { background: #d6d6d6; transform: scale(0.92); }
+  .cell.selected {
+    background: #d97757 !important;
+    border-color: #b45a3a !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(217,119,87,0.25);
+    transform: scale(0.95);
+  }
+  .cell.shake, .field input.shake {
+    animation: shake 0.45s cubic-bezier(.36,.07,.19,.97);
+    background: #fce4e4 !important;
+    border-color: #d44 !important;
+    color: #a11 !important;
+  }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-2px); }
+    20%, 80% { transform: translateX(4px); }
+    30%, 50%, 70% { transform: translateX(-7px); }
+    40%, 60% { transform: translateX(7px); }
+  }
+
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 14px;
+    width: 100%; max-width: 360px;
+    max-height: 80vh;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .modal-head {
+    padding: 14px 16px; border-bottom: 1px solid #eee;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  .modal-head .close {
+    background: none; border: none;
+    font-size: 26px; color: #666;
+    padding: 0 6px; line-height: 1; cursor: pointer;
+  }
+  .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+  .modal-body textarea {
+    width: 100%; min-height: 220px;
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-size: 16px; font-weight: 600;
+    border: 1.5px solid #ddd; border-radius: 8px;
+    padding: 10px; resize: none;
+    -webkit-appearance: none; appearance: none;
+    color: #111; background: #fafafa;
+  }
+  .cols-wrap { display: grid; gap: 6px; margin-bottom: 10px; }
+  .list-col {
+    background: #fafafa; border: 1px solid #e5e5e5;
+    border-radius: 8px; padding: 6px 4px; min-width: 0;
+  }
+  .list-col h4 {
+    margin: 0 0 6px; font-size: 11px; text-align: center;
+    color: #fff; background: #d93636; padding: 3px 0;
+    border-radius: 4px; font-weight: 700; letter-spacing: 1px;
+  }
+  .list-col.others h4 { background: #888; }
+  .list-col ul {
+    list-style: none; margin: 0; padding: 0;
+    font-family: "SF Mono", Menlo, Monaco, monospace;
+    font-size: 13px; font-weight: 600; text-align: center;
+  }
+  .list-col li { padding: 2px 0; color: #111; }
+  .list-col li.empty-li { color: #bbb; font-style: italic; font-size: 11px; }
+  .modal-foot {
+    padding: 12px 16px; border-top: 1px solid #eee;
+    display: flex; gap: 8px;
+  }
+  .modal-foot .btn { flex: 1; height: 40px; }
+  .empty { text-align: center; color: #888; font-size: 13px; padding: 30px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="inputs-row">
+      <div class="field">
+        <label>Columna A</label>
+        <input id="seedA" type="tel" inputmode="numeric" maxlength="3" value="623" />
+      </div>
+      <div class="field">
+        <label>Columna B</label>
+        <input id="seedB" type="tel" inputmode="numeric" maxlength="3" value="840" />
+      </div>
+    </div>
+    <div class="buttons-row">
+      <button class="btn primary" id="goBtn" type="button">Enviar</button>
+      <button class="btn" id="listBtn" type="button">Lista (0)</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+    </div>
+  </div>
+  <div class="pickrow">
+    <div class="initials" id="initials">
+      <div class="init-cell" data-i="0"></div>
+      <div class="init-cell" data-i="1"></div>
+      <div class="init-cell" data-i="2"></div>
+      <div class="init-cell" data-i="3"></div>
+    </div>
+    <button class="init-clear" id="clearInitBtn" type="button">Borrar</button>
+    <div class="pickbar">
+      <span class="label">Sel:</span>
+      <span class="digits" id="pickDigits">_ _ _</span>
+      <button class="clear-pick" id="clearPickBtn" type="button">×</button>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Lista <span id="countTxt" style="color:#888;font-weight:400;font-size:13px;"></span></h3>
+      <button class="close" id="closeBtn" type="button">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="copyBtn" type="button">Copiar todo</button>
+      <button class="btn" id="clearListBtn" type="button">Vaciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ---------- State ----------
+  var STORAGE_KEY = 'calc_patron_lista_v2';
+  var lista = [];
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) lista = parsed;
+    }
+  } catch(e) {}
+
+  var pickedCells = [];
+  var pickedDigits = [];
+  var initialCells = []; // cells selected for the initial 4
+  var initialDigits = []; // the 4 initial digits
+
+  // ---------- Helpers ----------
+  function $(id) { return document.getElementById(id); }
+
+  function saveLista() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lista)); } catch(e) {}
+    $('listBtn').textContent = 'Lista (' + lista.length + ')';
+  }
+
+  function compute(seed) {
+    var s = String(seed || '').replace(/\D/g, '');
+    while (s.length < 3) s += '0';
+    s = s.slice(0, 3);
+    var first = [parseInt(s.charAt(0),10), parseInt(s.charAt(1),10), parseInt(s.charAt(2),10)];
+    var rows = [first];
+    rows.push([(10 - first[0]) % 10, (10 - first[1]) % 10, (10 - first[2]) % 10]);
+    for (var r = 2; r < 12; r++) {
+      var prev = rows[r-2];
+      rows.push([(prev[0] - 1 + 10) % 10, (prev[1] - 1 + 10) % 10, (prev[2] - 1 + 10) % 10]);
+    }
+    return rows;
+  }
+
+  function clean3(v) {
+    var s = String(v || '').replace(/\D/g, '');
+    if (s.length === 0) return null;
+    while (s.length < 3) s += '0';
+    return s.slice(0,3);
+  }
+
+  // ---------- Picking (orange selection) ----------
+  function updatePickUI() {
+    var d = pickedDigits;
+    $('pickDigits').textContent = (d[0] || '_') + ' ' + (d[1] || '_') + ' ' + (d[2] || '_');
+  }
+
+  function clearPick() {
+    for (var i = 0; i < pickedCells.length; i++) {
+      pickedCells[i].classList.remove('selected');
+    }
+    pickedCells = [];
+    pickedDigits = [];
+    updatePickUI();
+  }
+
+  function updateInitialsUI() {
+    var boxes = document.querySelectorAll('#initials .init-cell');
+    for (var i = 0; i < 4; i++) {
+      if (initialDigits[i] !== undefined) {
+        boxes[i].textContent = initialDigits[i];
+        boxes[i].classList.add('filled');
+      } else {
+        boxes[i].textContent = '';
+        boxes[i].classList.remove('filled');
+      }
+    }
+  }
+
+  function clearInitials() {
+    initialCells.forEach(function(c) { c.classList.remove('selected-init'); c.style.background=''; c.style.color=''; c.style.borderColor=''; c.style.boxShadow=''; });
+    initialCells = [];
+    initialDigits = [];
+    updateInitialsUI();
+  }
+
+  function onCellTap(cell) {
+    // Phase 1: still filling the initial 4
+    if (initialDigits.length < 4) {
+      // Don't allow tapping a cell already used as initial
+      if (initialCells.indexOf(cell) !== -1) return;
+      initialCells.push(cell);
+      initialDigits.push(cell.textContent);
+      // Paint cell red
+      cell.style.background = '#d93636';
+      cell.style.borderColor = '#a02020';
+      cell.style.color = '#ffffff';
+      cell.style.boxShadow = '0 0 0 3px rgba(217,54,54,0.25)';
+      updateInitialsUI();
+      return;
+    }
+    // Phase 2: normal list selection (3 at a time)
+    if (cell.classList.contains('selected')) return;
+    cell.classList.add('selected');
+    pickedCells.push(cell);
+    pickedDigits.push(cell.textContent);
+    updatePickUI();
+    if (pickedDigits.length === 3) {
+      var num = pickedDigits.join('');
+      if (lista.indexOf(num) !== -1) {
+        var toShake = pickedCells.slice();
+        toShake.forEach(function(c) {
+          c.classList.remove('selected');
+          c.classList.add('shake');
+        });
+        pickedCells = [];
+        pickedDigits = [];
+        updatePickUI();
+        setTimeout(function() {
+          toShake.forEach(function(c) { c.classList.remove('shake'); });
+        }, 500);
+      } else {
+        lista.push(num);
+        saveLista();
+        setTimeout(clearPick, 400);
+      }
+    }
+  }
+
+  // ---------- Render grid ----------
+  function render() {
+    var seedA = $('seedA').value;
+    var seedB = $('seedB').value;
+    var colA = compute(seedA);
+    var colB = compute(seedB);
+    var grid = $('grid');
+    grid.innerHTML = '';
+    clearPick();
+    clearInitials();
+
+    [colA, colB].forEach(function(rows) {
+      var col = document.createElement('div');
+      col.className = 'col';
+      for (var rIdx = 0; rIdx < rows.length; rIdx++) {
+        var row = rows[rIdx];
+        var rowEl = document.createElement('div');
+        rowEl.className = 'row';
+        if ((rIdx + 1) % 3 === 0 && rIdx !== rows.length - 1) {
+          rowEl.className += ' block-end';
+        }
+        for (var cIdx = 0; cIdx < row.length; cIdx++) {
+          var cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.textContent = String(row[cIdx]);
+          (function(c) {
+            c.addEventListener('click', function() { onCellTap(c); });
+          })(cell);
+          rowEl.appendChild(cell);
+        }
+        col.appendChild(rowEl);
+      }
+      grid.appendChild(col);
+    });
+  }
+
+  // ---------- Button actions ----------
+  function onGo() {
+    if (document.activeElement && document.activeElement.blur) {
+      try { document.activeElement.blur(); } catch(e) {}
+    }
+    render();
+  }
+
+  function onReset() {
+    lista = [];
+    saveLista();
+    $('seedA').value = '';
+    $('seedB').value = '';
+    render();
+  }
+
+  function openModal() {
+    var body = $('modalBody');
+    $('countTxt').textContent = '(' + lista.length + ')';
+    if (lista.length === 0) {
+      body.innerHTML = '<div class="empty">La lista está vacía.<br>Toca celdas para empezar.</div>';
+      $('modalBg').classList.add('show');
+      return;
+    }
+
+    body.innerHTML = '';
+
+    // Build groups by initial digits
+    var groups = {};
+    var order = [];
+    for (var i = 0; i < initialDigits.length; i++) {
+      var d = initialDigits[i];
+      if (!groups[d]) { groups[d] = []; order.push(d); }
+    }
+    var others = [];
+    lista.forEach(function(num) {
+      var first = num.charAt(0);
+      if (groups[first]) groups[first].push(num);
+      else others.push(num);
+    });
+
+    var hasGroups = order.length > 0;
+    var wrap = document.createElement('div');
+    wrap.className = 'cols-wrap';
+    var totalCols = (hasGroups ? order.length : 0) + (others.length ? 1 : 0);
+    if (totalCols === 0) totalCols = 1;
+    wrap.style.gridTemplateColumns = 'repeat(' + totalCols + ', 1fr)';
+
+    function makeCol(title, items, isOthers) {
+      var col = document.createElement('div');
+      col.className = 'list-col' + (isOthers ? ' others' : '');
+      var h = document.createElement('h4');
+      h.textContent = title;
+      col.appendChild(h);
+      var ul = document.createElement('ul');
+      if (items.length === 0) {
+        var li = document.createElement('li');
+        li.className = 'empty-li';
+        li.textContent = '—';
+        ul.appendChild(li);
+      } else {
+        items.forEach(function(n) {
+          var li = document.createElement('li');
+          li.textContent = n;
+          ul.appendChild(li);
+        });
+      }
+      col.appendChild(ul);
+      return col;
+    }
+
+    if (hasGroups) {
+      order.forEach(function(d) {
+        wrap.appendChild(makeCol(d, groups[d], false));
+      });
+    } else {
+      // No initials picked yet — show everything as one column
+      wrap.appendChild(makeCol('Todos', lista.slice(), false));
+    }
+    if (others.length) {
+      wrap.appendChild(makeCol('Otros', others, true));
+    }
+
+    body.appendChild(wrap);
+
+    // Hidden textarea so copyList still works
+    var ta = document.createElement('textarea');
+    ta.id = 'listTextarea';
+    ta.readOnly = true;
+    ta.value = lista.join('\n');
+    ta.style.position = 'absolute';
+    ta.style.left = '-9999px';
+    body.appendChild(ta);
+
+    $('modalBg').classList.add('show');
+  }
+
+  function closeModal() {
+    $('modalBg').classList.remove('show');
+  }
+
+  function copyList() {
+    if (lista.length === 0) return;
+    var text = lista.join('\n');
+    var btn = $('copyBtn');
+    function done(ok) {
+      btn.textContent = ok ? '¡Copiado!' : 'Selecciona y copia';
+      setTimeout(function(){ btn.textContent = 'Copiar todo'; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ fallback(); });
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var ta = $('listTextarea');
+      if (!ta) return done(false);
+      ta.readOnly = false;
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch(e) {}
+      ta.readOnly = true;
+      done(ok);
+    }
+  }
+
+  function clearLista() {
+    lista = [];
+    saveLista();
+    openModal();
+  }
+
+  // ---------- Wire up ----------
+  $('goBtn').addEventListener('click', onGo);
+  $('resetBtn').addEventListener('click', onReset);
+  $('listBtn').addEventListener('click', openModal);
+  $('closeBtn').addEventListener('click', closeModal);
+  $('copyBtn').addEventListener('click', copyList);
+  $('clearListBtn').addEventListener('click', clearLista);
+  $('clearPickBtn').addEventListener('click', clearPick);
+  $('clearInitBtn').addEventListener('click', clearInitials);
+
+  $('modalBg').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  ['seedA','seedB'].forEach(function(id) {
+    $(id).addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { e.preventDefault(); onGo(); }
+    });
+  });
+
+  // ---------- Init ----------
+  saveLista();  // updates count display
+  render();
+})();
+</script>
+</body>
+</html>
